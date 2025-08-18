@@ -1,0 +1,510 @@
+{
+  "name": "n8n_hotel",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "value": "1XslW3aJgFRY8coO44ZNRmwglZyfVs5oADnfFMFWSsuM",
+          "mode": "list",
+          "cachedResultName": "Planejamento_hotel",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1XslW3aJgFRY8coO44ZNRmwglZyfVs5oADnfFMFWSsuM/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Tarefas",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1XslW3aJgFRY8coO44ZNRmwglZyfVs5oADnfFMFWSsuM/edit#gid=0"
+        },
+        "options": {
+          "columnsToWatch": [
+            "Id - Requisito",
+            "Requisito"
+          ],
+          "dataLocationOnSheet": {
+            "values": {
+              "rangeDefinition": "specifyRange"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [
+        -380,
+        -260
+      ],
+      "id": "43f54f98-eb7b-4f60-b014-51dc4ec72cc6",
+      "name": "Google Sheets Trigger",
+      "credentials": {
+        "googleSheetsTriggerOAuth2Api": {
+          "id": "HG6wFMmxtBcYLHz3",
+          "name": "Google Sheets Trigger account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "Com base nos dados informados retorne oq foi solicitado",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=Voce é um agente de IA, gestor de uma empresa de manutenção e evolução de código, sua tarefa é criar tarefas com base nos requisitos informados em uma tabela.\nTitulo : {{ $json['Id - Requisito'] }} - {{ $json.Requisito }},\nDescricao: Voce deve criar a descrição para a tarefa,\nUserStorie: Crie uma user Story para a tarefa,\nAceitacaoCriterios: Crie os criterios com base na User Storie, voce deve retornar um json rawLiteral apenas neste formato!, nunca utilize aspas simples ou aspas duplas em qualquer parte da sua resposta, substitua sempre as aspas por colchetes\n\n\n\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.9,
+      "position": [
+        340,
+        -160
+      ],
+      "id": "c7161ab8-a738-4ea9-9879-5fe852b64dbb",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        400,
+        200
+      ],
+      "id": "d0cc053f-e63b-485d-8018-1e64f2fa68d1",
+      "name": "Deep Seek Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "qn6qbwFKdFbef11S",
+          "name": "OpenAi account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "text": "={{ $json.output }}",
+        "attributes": {
+          "attributes": [
+            {
+              "name": "Titulo",
+              "description": "Pegue da respota anterior"
+            },
+            {
+              "name": "Descricao",
+              "description": "Pegue da respota anterior"
+            },
+            {
+              "name": "UserStorie",
+              "description": "Pegue da respota anterior"
+            },
+            {
+              "name": "AceitacaoCriterios",
+              "description": "Pegue da respota anterior apenas o texto sem chaves ou colchetes"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1,
+      "position": [
+        680,
+        -140
+      ],
+      "id": "76b00ceb-dfe2-4a44-92ff-ed1c2485384f",
+      "name": "Information Extractor"
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.map(item => {\n\tconst serial = item.json[\"Data de adicação\"];\n\tif (typeof serial === 'number') {\n\t\tconst msPerDay = 24 * 60 * 60 * 1000;\n\t\tconst excelEpoch = new Date(Date.UTC(1899, 11, 30));\n\t\tconst date = new Date(excelEpoch.getTime() + serial * msPerDay);\n\n\t\t// Substitui o valor original por ISO 8601 (ex: \"2025-05-21T10:43:15.000Z\")\n\t\titem.json[\"Registrado em\"] = date.toISOString();\n\t}\n\treturn item;\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        100,
+        -660
+      ],
+      "id": "64875833-ceda-4a59-9dbb-3e1126c3c42d",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "82217c86-65c1-492a-86d6-6bb7da3c4f88",
+              "leftValue": "={{ $json.Requisito }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        -220,
+        -660
+      ],
+      "id": "60e3308a-a8f3-4da9-b00a-6ae3c1752c02",
+      "name": "Filter"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Loop over input items and add a new field called 'myNewField' to the JSON of each one\nfor (const item of $input.all()) {\n\n\n  const regEm =  Date.parse(item.json['Registrado em'])\n  // console.log(\"Reg em : \"+regEm)\n  const agora = new Date().getTime();\n  // console.log(\"Agora : \"+ agora)\n\n  const dif = (agora - 10800000) - regEm\n  // console.log(\"Dif : \"+dif)\n  \n  \n  const diferencaEmMinutos =Math.trunc(dif / (1000 * 60)) ;\n  \n  // console.log(\"Dif min : \"+ diferencaEmMinutos)\n  // if (diferencaEmMinutos < 20) {\n  //   console.log(\"Menor\")\n  //   item.json.dif5 = true\n  // } else {\n  //   item.json.dif5 = false\n  //   console.log(\"Maior\")\n  // }\n\n  \n  item.json.dif5 = diferencaEmMinutos < 2\n// 4. Converter a diferença de milissegundos para minutos\n// 1 segundo = 1000 milissegundos\n// 1 minuto = 60 segundos\n  \n}\n\nreturn $input.all();"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        300,
+        -660
+      ],
+      "id": "87f2b69e-dc63-4df8-b9d4-5de38b1788df",
+      "name": "Code1"
+    },
+    {
+      "parameters": {
+        "batchSize": 25,
+        "options": {
+          "reset": false
+        }
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        120,
+        -360
+      ],
+      "id": "6370d69a-9f99-49d0-829a-ae93b0d99ed6",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f7e34cc4-cc2b-448a-b00b-3e5418591609",
+              "leftValue": "={{ $json.dif5 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        -120,
+        -380
+      ],
+      "id": "e3ac4d18-1164-4e5a-a690-c573e110ceb3",
+      "name": "Filter1"
+    },
+    {
+      "parameters": {
+        "options": {
+          "reset": "={{ $('Loop Over Items1').context.done }}"
+        }
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1080,
+        -140
+      ],
+      "id": "0a512564-23b9-4df4-b1b5-91dfe765f36a",
+      "name": "Loop Over Items1",
+      "executeOnce": false,
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "url": "=https://docs.googleapis.com/v1/documents/1M1VHBy1sK_GoGgFAptbF4B5RaIkdb47b9zeNyabRcVM",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDocsOAuth2Api",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1280,
+        -140
+      ],
+      "id": "dd398f22-2b51-49d0-84f0-9c45b5e8d6d7",
+      "name": "GET INDEX",
+      "executeOnce": false,
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "T5oeEZLJ9Iji5iao",
+          "name": "Google Docs account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Add a new field called 'myNewField' to the JSON of the item\n$input.item.json.myNewField = 1;\n\nreturn $input.item;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1280,
+        -400
+      ],
+      "id": "cbfb3890-3d71-40cf-b86b-f0308170f4f6",
+      "name": "Code2"
+    },
+    {
+      "parameters": {
+        "amount": 2
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1700,
+        -140
+      ],
+      "id": "93e8d3e8-1ea8-4e8a-bbd4-dfed7c3b57b3",
+      "name": "Wait",
+      "webhookId": "e00ee9b3-67a4-44c1-b0b3-8d71cb6bd596"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://docs.googleapis.com/v1/documents/1M1VHBy1sK_GoGgFAptbF4B5RaIkdb47b9zeNyabRcVM:batchUpdate",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDocsOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "=\n{\n  \"requests\": [\n    {\n      \"insertText\": {\n        \"location\": {\n          \"index\": {{ $json.body.content.last().startIndex}} \n        },\n        \"text\": \"{{ $('Loop Over Items1').item.json.output.Titulo.replaceAll('\"',\"'\") }}\\n\\n\"\n      }\n    },\n    {\n      \"updateParagraphStyle\": {\n        \"range\": {\n          \"startIndex\": {{ $json.body.content.last().startIndex }},\n          \"endIndex\": {{ $json.body.content.last().startIndex +  $('Loop Over Items1').item.json.output.Titulo.length }}\n        },\n        \"paragraphStyle\": {\n          \"namedStyleType\": \"HEADING_3\",\n          \"spaceAbove\": {\n            \"magnitude\": 10.0,\n            \"unit\": \"PT\"\n          },\n          \"spaceBelow\": {\n            \"magnitude\": 10.0,\n            \"unit\": \"PT\"\n          }\n        },\n        \"fields\": \"namedStyleType,spaceAbove,spaceBelow\"\n      }\n    },\n    {\n      \"insertText\": {\n        \"location\": {\n          \"index\": {{ $json.body.content.last().startIndex +  $('Loop Over Items1').item.json.output.Titulo.length +1 }}\n        },\n        \"text\": \n\"\\t Descrição : {{$('Loop Over Items1').item.json.output.Descricao.replaceAll('\"',\"'\")}}\\n \\t User Storie:{{ $('Loop Over Items1').item.json.output.UserStorie.replaceAll('\"',\"'\")}}\\n \\t Critérios de aceitação : {{ $('Loop Over Items1').item.json.output.AceitacaoCriterios.replaceAll('\"',\"'\")}}\\n\\n\"\n      }\n      }\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1500,
+        -140
+      ],
+      "id": "f6d8fce3-c54c-4250-987c-fcd74cca8b3b",
+      "name": "POST_CONTENT",
+      "executeOnce": false,
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "T5oeEZLJ9Iji5iao",
+          "name": "Google Docs account"
+        }
+      },
+      "notes": "Envia o texto através da api para o google docs"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Google Sheets Trigger": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deep Seek Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Information Extractor",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Information Extractor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Information Extractor": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "Code1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code1": {
+      "main": [
+        [
+          {
+            "node": "Filter1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items1": {
+      "main": [
+        [
+          {
+            "node": "Code2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "GET INDEX",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET INDEX": {
+      "main": [
+        [
+          {
+            "node": "POST_CONTENT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST_CONTENT": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "ae7cf319-7969-45fd-8504-7cd791ba8872",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "9dd4e5eb468777781efe5b527e69a565c126077803864d924bca570225e42884"
+  },
+  "id": "VOC5pk1iLSpdxLih",
+  "tags": []
+}
